@@ -1,0 +1,111 @@
+[build-system]
+requires = ["hatchling>=1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "impact-map"
+version = "0.1.0"
+description = "Change-impact intelligence and continuous validation for agentic applications."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "pydantic>=2.14.0,<3",
+    "pydantic-settings>=2.8.0,<3",
+    "sqlalchemy>=2.1.0,<3",
+    "alembic>=1.20.0,<2",
+    "typer>=0.29.0,<1",
+    "pyyaml>=6.0.2,<7",
+    "structlog>=26.0.0,<27",
+]
+
+[project.scripts]
+impactmap = "impactmap.interfaces.cli:app"
+
+[project.optional-dependencies]
+postgres = [
+    "psycopg[binary]>=3.3.0,<4",
+]
+api = [
+    "fastapi>=0.165.0,<1",
+    "uvicorn[standard]>=0.35.0,<1",
+]
+langgraph = [
+    "langgraph>=1.2.0,<2",
+    "langchain-core>=1.8.0,<2",
+]
+langchain = [
+    "langchain-core>=1.8.0,<2",
+    "langchain>=1.5.0,<2",
+]
+mcp = [
+    "mcp>=2.3.0,<3",
+]
+ontology = [
+    "rdflib>=7.6.0,<8",
+    "pyshacl>=0.40.0,<1",
+]
+otel = [
+    "opentelemetry-api>=1.45.0,<2",
+    "opentelemetry-sdk>=1.45.0,<2",
+    "opentelemetry-semantic-conventions>=0.66b0",
+]
+rag-local = [
+    "sentence-transformers>=6.3.0,<7",
+]
+dev = [
+    "pytest>=9.2.0,<10",
+    "pytest-asyncio>=0.25.0,<2",
+    "ruff>=0.17.0,<1",
+    "mypy>=2.4.0,<3",
+    "httpx>=0.29.0,<1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "packages/core/src/impactmap",
+    "packages/integrations/src/impactmap",
+    "packages/analysis/src/impactmap",
+    "packages/evaluation/src/impactmap",
+    "packages/interfaces/src/impactmap",
+]
+
+[tool.uv.workspace]
+members = [
+    "reference_app/acmecloud_ops_agent",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+namespace_packages = true
+explicit_package_bases = true
+mypy_path = [
+    "packages/core/src",
+    "packages/integrations/src",
+    "packages/analysis/src",
+    "packages/evaluation/src",
+    "packages/interfaces/src",
+    "reference_app/acmecloud_ops_agent/src",
+]
+warn_return_any = true
+warn_unused_configs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "unit: fast offline unit tests",
+    "contract: adapter and MCP schema contract tests",
+    "integration: tests using local DB or ephemeral MCP servers",
+    "regression: golden case and mutation benchmark suites",
+    "security: redaction, auth, and untrusted input tests",
+    "model_download: tests requiring local or cached HuggingFace embedding weights",
+]

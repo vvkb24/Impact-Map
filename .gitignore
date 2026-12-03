@@ -1,0 +1,78 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv/
+venv/
+ENV/
+
+# Testing & Linters
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+junit*.xml
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.crt
+secrets.yaml
+secrets.yml
+.pgpass
+
+# Local Databases & Artifacts
+*.db
+*.sqlite
+*.sqlite3
+.impactmap/
+
+# Personal / Non-Public Notes & Local Tool State
+description.md
+docs/careers/
+.gemini/
+scratch/
+tmp/
+*.local.*
+*.bak
+*.orig
+*.log
+
+# Frontend
+dashboard/node_modules/
+dashboard/dist/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

@@ -1,0 +1,134 @@
+@prefix acme: <https://acmecloud.example/ontology/ops#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://acmecloud.example/ontology/ops> a owl:Ontology ;
+    rdfs:label "AcmeCloud Incident Operations Ontology" .
+
+# Classes
+acme:Service a owl:Class ;
+    rdfs:label "Enterprise Service" .
+
+acme:Team a owl:Class ;
+    rdfs:label "Operational Team" .
+
+acme:Role a owl:Class ;
+    rdfs:label "Operational Role" .
+
+acme:SeverityLevel a owl:Class ;
+    rdfs:label "Incident Severity Level" .
+
+# Object Properties
+acme:ownedBy a owl:ObjectProperty ;
+    rdfs:domain acme:Service ;
+    rdfs:range acme:Team .
+
+acme:dependsOn a owl:ObjectProperty ;
+    rdfs:domain acme:Service ;
+    rdfs:range acme:Service .
+
+acme:hasPrimaryRole a owl:ObjectProperty ;
+    rdfs:range acme:Role .
+
+acme:hasEscalationRole a owl:ObjectProperty ;
+    rdfs:range acme:Role .
+
+# Datatype Properties
+acme:serviceId a owl:DatatypeProperty ;
+    rdfs:domain acme:Service ;
+    rdfs:range xsd:string .
+
+acme:teamId a owl:DatatypeProperty ;
+    rdfs:domain acme:Team ;
+    rdfs:range xsd:string .
+
+acme:roleId a owl:DatatypeProperty ;
+    rdfs:domain acme:Role ;
+    rdfs:range xsd:string .
+
+acme:name a owl:DatatypeProperty ;
+    rdfs:range xsd:string .
+
+acme:hasCriticality a owl:DatatypeProperty ;
+    rdfs:domain acme:Service ;
+    rdfs:range xsd:string .
+
+acme:severityCode a owl:DatatypeProperty ;
+    rdfs:domain acme:SeverityLevel ;
+    rdfs:range xsd:string .
+
+# Severity Concepts
+acme:sev-1 a acme:SeverityLevel ;
+    acme:severityCode "SEV1" ;
+    acme:name "Critical Outage" .
+
+acme:sev-2 a acme:SeverityLevel ;
+    acme:severityCode "SEV2" ;
+    acme:name "Major Degradation" .
+
+acme:sev-3 a acme:SeverityLevel ;
+    acme:severityCode "SEV3" ;
+    acme:name "Minor Impact" .
+
+acme:sev-4 a acme:SeverityLevel ;
+    acme:severityCode "SEV4" ;
+    acme:name "Informational" .
+
+# Roles
+acme:role-oncall-engineer a acme:Role ;
+    acme:roleId "oncall_engineer" ;
+    acme:name "Oncall Engineer" .
+
+acme:role-incident-commander a acme:Role ;
+    acme:roleId "incident_commander" ;
+    acme:name "Incident Commander" .
+
+acme:role-service-owner a acme:Role ;
+    acme:roleId "service_owner" ;
+    acme:name "Service Owner" .
+
+acme:role-read-only-auditor a acme:Role ;
+    acme:roleId "read_only_auditor" ;
+    acme:name "Read-Only Auditor" .
+
+# Teams
+acme:team-payments-team a acme:Team ;
+    acme:teamId "payments-team" ;
+    acme:name "Payments Team" ;
+    acme:hasPrimaryRole acme:role-oncall-engineer ;
+    acme:hasEscalationRole acme:role-incident-commander .
+
+acme:team-platform-team a acme:Team ;
+    acme:teamId "platform-team" ;
+    acme:name "Platform Core Team" ;
+    acme:hasPrimaryRole acme:role-oncall-engineer ;
+    acme:hasEscalationRole acme:role-service-owner .
+
+# Services
+acme:svc-payment-api a acme:Service ;
+    acme:serviceId "payment-api" ;
+    acme:name "Payment API" ;
+    acme:hasCriticality "CRITICAL" ;
+    acme:ownedBy acme:team-payments-team ;
+    acme:hasPrimaryRole acme:role-oncall-engineer ;
+    acme:hasEscalationRole acme:role-incident-commander ;
+    acme:dependsOn acme:svc-ledger-db .
+
+acme:svc-checkout-api a acme:Service ;
+    acme:serviceId "checkout-api" ;
+    acme:name "Checkout API" ;
+    acme:hasCriticality "HIGH" ;
+    acme:ownedBy acme:team-payments-team ;
+    acme:hasPrimaryRole acme:role-oncall-engineer ;
+    acme:hasEscalationRole acme:role-service-owner ;
+    acme:dependsOn acme:svc-payment-api, acme:svc-ledger-db .
+
+acme:svc-ledger-db a acme:Service ;
+    acme:serviceId "ledger-db" ;
+    acme:name "Ledger DB" ;
+    acme:hasCriticality "CRITICAL" ;
+    acme:ownedBy acme:team-platform-team ;
+    acme:hasPrimaryRole acme:role-oncall-engineer ;
+    acme:hasEscalationRole acme:role-service-owner .

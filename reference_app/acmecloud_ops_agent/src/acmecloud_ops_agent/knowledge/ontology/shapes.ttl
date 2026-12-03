@@ -1,0 +1,79 @@
+@prefix acme: <https://acmecloud.example/ontology/ops#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+acme:ServiceShape a sh:NodeShape ;
+    sh:targetClass acme:Service ;
+    sh:property [
+        sh:path acme:serviceId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:minLength 2 ;
+    ] ;
+    sh:property [
+        sh:path acme:name ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path acme:hasCriticality ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( "CRITICAL" "HIGH" "MEDIUM" "LOW" ) ;
+    ] ;
+    sh:property [
+        sh:path acme:ownedBy ;
+        sh:class acme:Team ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path acme:hasPrimaryRole ;
+        sh:class acme:Role ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path acme:hasEscalationRole ;
+        sh:class acme:Role ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path acme:dependsOn ;
+        sh:class acme:Service ;
+    ] .
+
+acme:TeamShape a sh:NodeShape ;
+    sh:targetClass acme:Team ;
+    sh:property [
+        sh:path acme:teamId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:minLength 2 ;
+    ] ;
+    sh:property [
+        sh:path acme:name ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path acme:hasPrimaryRole ;
+        sh:class acme:Role ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+acme:RoleShape a sh:NodeShape ;
+    sh:targetClass acme:Role ;
+    sh:property [
+        sh:path acme:roleId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .

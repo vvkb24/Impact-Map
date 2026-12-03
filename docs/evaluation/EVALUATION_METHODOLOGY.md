@@ -60,6 +60,7 @@ Every selective run (`impactmap test --affected`) MUST be benchmarked against a 
 | `EVALUATOR_FAILURE` | `EVALUATOR` | Exception inside evaluator assertion/harness rather than system under test |
 | `UNDETERMINED` | `UNDETERMINED` | Insufficient or conflicting deterministic evidence |
 
-### 5.2 Attribution Metrics
-- Overall attribution accuracy, per-category precision & recall, `UNDETERMINED` rate, and evidence-completeness score.
+### 5.2 Attribution Metrics & Multi-Cause Scoring
+- Support simultaneous contributing causes (`primary_root_cause` + `contributing_causes[]` list) rather than forcing compound failures into one mutually exclusive label.
+- Measure primary-cause accuracy, multi-label contributing-cause F1, per-category precision & recall, `UNDETERMINED` rate, and evidence-completeness score.
 - Evaluated separately on `dev` vs. `held_out` mutations.

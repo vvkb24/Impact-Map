@@ -31,7 +31,7 @@ All framework adapters live under `packages/integrations/` and implement strict 
      - Runs only inside isolated test/sandbox containers (`--network=none`, non-root).
      - Calls public `compiled_graph.get_graph()` to extract `nodes` and `edges` (including conditional edges).
 - **Normalized Output**: `WorkflowArtifactSpec`:
-  - `workflow_key: str`, `display_name: str`, `state_schema_name: str | None`, `nodes: list[WorkflowNodeSpec]` (`node_key`, `callable_name`, `tool_refs`, `prompt_refs`, `retriever_refs`, `ontology_refs`), `edges: list[WorkflowControlEdge]` (`source`, `target`, `conditional`), `coverage_status: Literal["COMPLETE", "PARTIAL", "UNVERIFIED"]`, `warnings: list[DiscoveryWarning]`.
+  - `workflow_key: str`, `display_name: str`, `archetype: str | None`, `state_schema_name: str | None`, `nodes: list[WorkflowNodeSpec]` (`node_key`, `callable_name`, `step_purpose`, `requires_human_approval`, `can_mutate_state`, `tool_refs`, `prompt_refs`, `retriever_refs`, `ontology_refs`, `policy_refs`), `edges: list[WorkflowControlEdge]` (`source`, `target`, `conditional`), `coverage_status: Literal["COMPLETE", "PARTIAL", "UNVERIFIED"]`, `warnings: list[DiscoveryWarning]`.
 
 ## 3. LangChain Adapter Contract
 
@@ -45,7 +45,8 @@ All framework adapters live under `packages/integrations/` and implement strict 
 
 - `OntologyScanner`: parses `.ttl` / `.owl` / `.rdf` / `.shacl.ttl` files via `rdflib` with **remote HTTP/network URI resolution disabled** (local file graph parsing only; blocks external `owl:imports`). Produces `ONTOLOGY` and `SHACL_SHAPE` artifacts with canonical triple-set SHA-256 hash.
 - `PromptScanner`: parses `.md`, `.txt`, `.yaml`, or static Python prompt constants (`ast.Constant`) via `yaml.safe_load` / safe text hashing; never evaluates template expressions (`eval`/`jinja2` execution forbidden during scan).
-- `RAGConfigScanner`: parses `.yaml` / `.json` / `.toml` retrieval config files (`chunk_size`, `chunk_overlap`, `chunking_strategy`, `embedding_model`, `top_k`) producing `RAG_SOURCE` and `EMBEDDING_CONFIG` artifacts. Enforces `trust_remote_code=False` when embedding configs are validated.
+- `RAGConfigScanner`: parses `.yaml` / `.json` / `.toml` retrieval config files (`chunk_size`, `chunk_overlap`, `chunking_strategy`, `embedding_model`, `top_k`) producing `RAG_SOURCE` and `EMBEDDING_CONFIG` artifacts (plus optional `KnowledgePlacementRecord` metadata). Enforces `trust_remote_code=False` when embedding configs are validated.
+- `KnowledgeSourceAdapter` Protocol (Customer Neutrality): allows pluggable metadata inspection for Chroma, `pgvector`, Milvus, Pinecone, or filesystem runbooks via hashes and source pointers without migrating customer data into Impact Map core (`ADR-009`).
 
 ## 5. MCP Adapter & Reference Server Contract
 
@@ -65,6 +66,7 @@ All framework adapters live under `packages/integrations/` and implement strict 
 
 - **Target Libraries**: `opentelemetry-api>=1.45,<2`, `opentelemetry-sdk>=1.45,<2`, `opentelemetry-semantic-conventions>=0.66b0`.
 - **`NormalizedTraceSpan`**: `trace_id: str`, `span_id: str`, `parent_span_id: str | None`, `operation_name: str`, `artifact_key: str | None`, `status_code: Literal["OK", "ERROR", "UNSET"]`, `duration_ms: float`, `attributes: dict[str, str | int | float | bool]` (redacted), `provenance: Literal["OBSERVED"] = "OBSERVED"`.
+- **Observability Interoperability**: Standard OTLP span ingestion/export maintains compatibility with Arize Phoenix, Langfuse, or any OTLP collector without duplicating general tracing infrastructure (`ADR-009`).
 - **Default Redaction**: Strips `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token`, `password`, `secret`, `token`, prompt/completion bodies, raw tool IO, and regex matches for `Bearer ...` and DSN credentials (`://user:pass@`). Disabling payload redaction (`IMPACTMAP_REDACT_PAYLOADS=false`) is **rejected outside `IMPACTMAP_ENV=local`**.
 
 ## 7. Git Integration Contract
@@ -77,27 +79,36 @@ All framework adapters live under `packages/integrations/` and implement strict 
 Parsed strictly with `yaml.safe_load()` and Pydantic `ConfigDict(extra="forbid")`:
 - `schema_version: Literal[1]`
 - `project: { slug: str, name: str }`
-- `workflows: list[{ workflow_key: str, source_path: str, nodes: list[{ node_key: str, calls_mcp: list[str], retrieves_from: list[str], uses_prompts: list[str], uses_ontologies: list[str], uses_policies: list[str] }] }]`
+- `discovery: { langgraph: bool, langchain: bool, mcp: bool, rag: bool, ontology: bool }`
+- `evaluation: { directory: str, test_command: str | None }`
+- `tracking: { git_history: bool, runtime_traces: bool }`
+- `workflows: list[{ workflow_key: str, archetype: str | None, source_path: str, nodes: list[{ node_key: str, calls_mcp: list[str], retrieves_from: list[str], uses_prompts: list[str], uses_ontologies: list[str], uses_policies: list[str] }] }]`
+- `knowledge_placements: list[{ artifact_key: str, fact_domain: str, placement_tier: Literal["ONTOLOGY", "RAG", "POLICY", "PROMPT"], rationale: str, owner: str }]`
 - `mcp_servers: list[{ server_key: str, schema_snapshot_path: str | None }]` (never executable shell commands)
 - `evaluation_coverage: list[{ eval_case_id: str, pytest_nodeid: str, covers_artifacts: list[str] }]`
 
-## 9. Test Runner Interface Contract
+## 9. Test Runner & Reporting Interface Contract
 
 - **Runner**: `pytest>=9.2,<10` invoked via isolated subprocess (`--junitxml` / structured JSON report) with `IMPACTMAP_SEED` and `ACMECLOUD_LLM_PROVIDER=deterministic_stub`.
 - **`TestExecutionResult`**: `run_id: str`, `mode: Literal["AFFECTED", "FULL_SUITE", "FULL_SUITE_FALLBACK"]`, `cases: list[CaseResult]` (`eval_case_id`, `pytest_nodeid`, `outcome: Literal["PASSED", "FAILED", "ERROR", "SKIPPED"]`, `duration_ms`, `redacted_error_summary: str | None`, `trace_id: str | None`), `duration_ms: float`.
+- **Report Formats (`impactmap report --format markdown|html|json`)**:
+  - `GitHubPRReport` (Markdown/JSON): summarizes changed artifacts, affected vs. unaffected workflows, selected tests + fallback status, pass/fail counts, deterministic failure attribution (`root_cause`, `contributing_causes`, `affected_node`, `evidence`, `suggested_investigation`), and release gate verdict (`PASSED` / `BLOCKED`).
+  - Static HTML reports render with Jinja2 `autoescape=True` and strict CSP (`script-src 'none'`).
 
-## 10. FastAPI & Dashboard Contract (Fail-Closed Auth & Limits)
+## 10. FastAPI & 4-Screen Dashboard Contract (Fail-Closed Auth & Limits)
 
 - **Authentication & Network Exposure**:
   - `GET /health` is unauthenticated and returns only `{ "status": "ok", "db": "ok" | "degraded" }`.
   - All `/api/v1/*` endpoints require `Authorization: Bearer <token>` (or configured OIDC middleware) by default whenever `IMPACTMAP_ENV != "local"` OR host bind is non-loopback (`!= 127.0.0.1`); `/docs` and `/openapi.json` are disabled when `IMPACTMAP_ENV == "production"`.
   - Explicit CORS allowlist (`IMPACTMAP_CORS_ORIGINS`); request body size cap (default `1 MiB`) and rate-limit middleware hook on `POST` endpoints.
-- **Versioned Endpoints (`packages/interfaces/api/`)**:
+- **Versioned Endpoints (`packages/interfaces/api/`) Mapped to 4 Dashboard Views**:
   - `GET /health` -> `HealthResponse`
   - `GET /api/v1/projects` -> `list[ProjectSummary]`
+  - `GET /api/v1/projects/{project_id}/overview` -> `ProjectOverviewResponse` (**Screen 1: Project Overview** -- workflow/tool/eval/knowledge counts + recent change impacts)
   - `GET /api/v1/projects/{project_id}/snapshots` -> `list[SnapshotSummary]`
-  - `GET /api/v1/snapshots/{snapshot_id}/graph` -> `DependencyGraphResponse` (`nodes`, `edges`, `coverage_status`)
-  - `POST /api/v1/impact/analyze` -> `AnalyzeImpactRequest` (`project_id`, `base_snapshot_id`, `candidate_snapshot_id`) -> `ImpactReportResponse`
-  - `POST /api/v1/evaluations/run` -> `TriggerEvaluationRequest` (`impact_report_id | snapshot_id`, `mode`) -> `EvaluationRunSummary`
-  - `GET /api/v1/evaluations` & `GET /api/v1/evaluations/{run_id}` -> `EvaluationRunDetail` (includes redacted `FailureRecord[]`)
-  - `GET /api/v1/reports/{run_id}` -> HTML/JSON report (validates `run_id` as strict UUID, zero path traversal, `autoescape=True` + strict CSP).
+  - `GET /api/v1/snapshots/{snapshot_id}/graph` -> `DependencyGraphResponse` (**Screen 2: Dependency Explorer** -- nodes, edges, archetypes, provenance, certainty)
+  - `GET /api/v1/artifacts/{artifact_id}` -> `ArtifactDetailResponse` (schema, version history, dependent nodes, covering tests, knowledge placement)
+  - `POST /api/v1/impact/analyze` -> `AnalyzeImpactRequest` -> `ImpactReportResponse` (**Screen 3: PR Impact Analysis**)
+  - `POST /api/v1/evaluations/run` -> `TriggerEvaluationRequest` -> `EvaluationRunSummary`
+  - `GET /api/v1/evaluations`, `GET /api/v1/evaluations/{run_id}`, `GET /api/v1/evaluations/trends` -> (**Screen 4: Evaluation & Regression History**)
+  - `GET /api/v1/reports/{run_id}` -> HTML/Markdown/JSON report (strict UUID validation on `run_id`, zero path traversal).

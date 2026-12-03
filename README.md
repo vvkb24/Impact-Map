@@ -16,6 +16,7 @@ This repository contains two strictly separated components:
 
 - Product Specification: [docs/product/PRODUCT_SPEC.md](docs/product/PRODUCT_SPEC.md)
 - System Architecture: [docs/architecture/SYSTEM_ARCHITECTURE.md](docs/architecture/SYSTEM_ARCHITECTURE.md)
+- Workflow Archetypes: [docs/architecture/WORKFLOW_ARCHETYPES.md](docs/architecture/WORKFLOW_ARCHETYPES.md)
 - Initial Architecture Review: [docs/architecture/INITIAL_ARCHITECTURE_REVIEW.md](docs/architecture/INITIAL_ARCHITECTURE_REVIEW.md)
 - Data Model: [docs/architecture/DATA_MODEL.md](docs/architecture/DATA_MODEL.md)
 - Integration Contracts: [docs/architecture/INTEGRATION_CONTRACTS.md](docs/architecture/INTEGRATION_CONTRACTS.md)

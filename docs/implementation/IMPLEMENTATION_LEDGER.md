@@ -28,7 +28,14 @@ This ledger tracks concrete repository state, verified decisions, completed mile
   - Expanded `INTEGRATION_CONTRACTS.md` and `THREAT_MODEL.md` with per-server MCP tokens, signed approval receipts, idempotency/retry bounds, fail-closed FastAPI auth, XSS/CSP report escaping, symlink/untrusted-scan protections, uniform redaction, and container/CI SHA-pinning hardening.
   - Added `dev/` vs. `held_out/` isolation and `expected_direct_vs_transitive` / `expected_fallback_triggered` to `BENCHMARK_SPEC.md`, and brought forward `tests/security/` and baseline CI into Milestone 1 in `ROADMAP.md`.
 
+### Phase 3.5: WorkflowGuard Gap Alignment & Decision Updates (2026-12-03)
+- Added `ADR-008-knowledge-placement-strategy.md` (explicit Ontology vs. RAG vs. Deterministic Policy vs. Prompt placement rules) and `ADR-009-observability-and-knowledge-adapter-neutrality.md` (hash-first customer knowledge neutrality + OTel/Phoenix/Langfuse interop).
+- Added `docs/architecture/WORKFLOW_ARCHETYPES.md` and `archetype` / `task_map` fields in `INTEGRATION_CONTRACTS.md`.
+- Updated `DATA_MODEL.md` and `EVALUATION_METHODOLOGY.md` with Hash-First Metadata Storage and multi-contributing-cause failure attribution (`contributing_causes[]`).
+- Updated `INTEGRATION_CONTRACTS.md` and `PRODUCT_SPEC.md` with full `impactmap.yaml` discovery/evaluation/tracking schema, `--format markdown|html|json` (`GitHubPRReport`), 4-screen dashboard API contracts, and M6 optional `impactmap` MCP server.
+- Updated `BENCHMARK_SPEC.md` and `THREAT_MODEL.md` with proposed per-category mutation targets and `benchmark/external_fixtures/` permissive open-source compatibility corpus policy.
+- Re-sequenced `ROADMAP.md` for faster deployment: runnable `Dockerfile` + minimal `docker-compose.yml` + CI in Milestone 1; core FastAPI + CLI + external fixture checks in Milestone 3.
+
 ## Pending / Planned Next Steps
 
-1. Initialize Git (`git init`) and commit Milestone 0 baseline (recommended first step before Milestone 1).
-2. Begin **Milestone 1**: implement minimal AcmeCloud vertical slice (`reference_app/acmecloud_ops_agent/`) with 1 LangGraph workflow, 2 MCP servers (`service_registry_mcp`, `incident_mcp`), deterministic stub LLM, RAG + RDF/OWL query path, human approval `interrupt()`, and offline integration tests.
+1. Begin **Milestone 1**: implement deployable AcmeCloud vertical slice (`reference_app/acmecloud_ops_agent/`), `uv.lock`, `tests/{unit,integration,security}`, minimal `Dockerfile` / `docker-compose.yml`, and `.github/workflows/ci.yml`.

@@ -58,28 +58,36 @@ Teams either run every expensive end-to-end evaluation on every commit or guess 
 2. `impactmap scan` statically inspects workflows, prompts, MCP configs, RAG configs, ontologies, and test markers without executing untrusted candidate code.
 3. `impactmap snapshot` records a baseline version in the registry (and optionally correlates OpenTelemetry runtime spans from test runs).
 4. On a pull request, `impactmap impact --base origin/main` computes typed change events, runs reverse dependency traversal, and outputs affected workflows, test selection rationale, or a mandatory full-suite fallback notice.
-5. `impactmap test --affected` runs selected pytest targets (with isolated fixtures and deterministic model stubs in CI), attributes any failures deterministically, and produces structured JSON/HTML reports (`impactmap report --format html`) and GitHub PR checks.
+5. `impactmap test --affected` runs selected pytest targets (with isolated fixtures and deterministic model stubs in CI), attributes any failures deterministically (supporting primary + simultaneous contributing causes), and produces structured Markdown/HTML/JSON reports (`impactmap report --format markdown|html|json`) and GitHub PR checks.
 
 ## 6. Non-Goals (Initial Release)
 
 - Hosted multi-tenant SaaS cloud control plane.
 - Automatic mutation or self-healing of customer prompts/code via LLMs.
 - Real-time production traffic interception or inline LLM firewalling.
-- Replacing OpenTelemetry collectors, LangSmith/Langfuse UIs, or pytest itself.
+- Replacing OpenTelemetry collectors, Arize Phoenix, Langfuse, LangSmith, or pytest itself (interoperates via OpenTelemetry per ADR-009).
+- Requiring customers to migrate vector databases or ontology backends (`Hash-First Metadata Storage`).
 
-## 7. MVP Scope vs. Deferred Scope
+## 7. MVP Scope, Dashboard Screens & Deferred Scope
 
 ### MVP Scope (Milestones 1-4)
-- Complete AcmeCloud reference agent (1+ vertical slice in M1, expanding to 3 workflows, 3 MCP servers, 15 tools, hybrid RAG + RDF/OWL + SHACL).
-- Core registry + PostgreSQL persistence (with local SQLite test parity) + Alembic migrations.
-- Static + runtime adapters for LangGraph, LangChain, MCP (`mcp` v2 `MCPServer` + v1 normalization), OpenTelemetry GenAI, and Git.
+- Complete AcmeCloud reference agent (vertical slice + Docker + CI in M1, expanding to 3 workflows, 3 MCP servers, 15 tools, hybrid RAG + RDF/OWL + SHACL in M2).
+- Core registry + PostgreSQL persistence (with local SQLite test parity, hash-first metadata storage, `archetype` & `KnowledgePlacementRecord` metadata) + Alembic migrations.
+- Static + runtime adapters for LangGraph, LangChain, MCP (`mcp` v2 `MCPServer` + v1 normalization), OpenTelemetry GenAI, knowledge sources, and Git.
 - Reverse impact engine with direct/transitive classification and conservative full-suite fallback.
-- Pytest evaluation planner + 11-category deterministic failure attribution + CLI + FastAPI read/run endpoints + GitHub Actions PR validation.
-- Controlled mutation benchmark (`benchmark/`) with empirical precision/recall/attribution measurements.
+- Pytest evaluation planner + 11-category multi-cause deterministic failure attribution + CLI + FastAPI read/run endpoints (deployed in M3) + GitHub Actions PR validation.
+- Controlled mutation benchmark (`benchmark/`) with empirical precision/recall/attribution measurements, plus permissive-licensed external compatibility fixtures.
 
-### Deferred Scope (Post-MVP)
-- Full React/TypeScript web dashboard (`dashboard/` - Milestone 5).
-- Optional LLM-assisted natural-language failure summaries layered strictly behind deterministic attribution (Milestone 6).
+### Web Dashboard (Milestone 5 - 4 Core Screens)
+1. **Project Overview**: registered workflow, MCP tool, evaluation case, and knowledge-source counts plus recent change-impact alerts.
+2. **Dependency Explorer**: interactive dependency graph (`workflow -> node -> MCP/RAG/OWL/Policy`), workflow archetypes, and click-to-inspect schema/version/test coverage.
+3. **Pull Request Impact Analysis**: changed artifact diff, affected vs. unaffected workflows, selected tests, pass/fail breakdown, deterministic failure evidence, and CI merge gate verdict.
+4. **Evaluation & Regression History**: workflow pass trends, frequently failing tools, retrieval-failing knowledge sources, test reduction vs. full suite, and `UNDETERMINED` rate.
+
+### Deferred Scope (Post-MVP - Milestone 6)
+- Exposing Impact Map itself as an MCP server (`impactmap.inspect_dependencies`, `analyze_changes`, `get_affected_tests`, `explain_failure`) for IDE coding agents.
+- Optional LLM-assisted natural-language failure summaries layered strictly behind deterministic attribution.
+- Optional read-only trace connectors for Arize Phoenix / Langfuse APIs.
 - Multi-repo federation and distributed worker queues (only if single-node throughput limits are demonstrated).
 
 ## 8. Product Success Criteria

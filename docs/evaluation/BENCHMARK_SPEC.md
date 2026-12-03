@@ -42,16 +42,20 @@ Each golden case defines:
 - `expected_approval_required`: boolean + expected interrupt payload fields
 - `expected_final_status`: expected severity, owner team, policy decision, and outcome
 
-## 5. Controlled Mutation Categories (`benchmark/mutations/`)
+## 5. Controlled Mutation Categories & Target Distribution (`benchmark/mutations/`)
 
-1. `MCP_SCHEMA_CHANGE`: Required parameter added/renamed, type narrowed, enum restricted, or optional metadata edit.
-2. `AUTH_POLICY_CHANGE`: Role permission revoked, escalation threshold tightened, auth token scope changed.
-3. `RAG_DOCUMENT_CHANGE`: Escalation contact or recovery command altered in a specific runbook.
-4. `ONTOLOGY_CHANGE`: `ownedBy` or `dependsOn` triple removed/modified, or SHACL constraint violated.
-5. `LANGGRAPH_ROUTING_CHANGE`: Edge rewired, conditional router branch swapped, or node bypassed.
-6. `PROMPT_CHANGE`: System prompt modified to omit severity or tool-call grounding.
-7. `EMBEDDING_CONFIG_CHANGE`: Chunk size/overlap or embedding model swapped.
-8. `EVAL_DATA_CORRUPTION`: Golden fixture malformed or expected label corrupted (must attribute to `DATASET_FAILURE`).
+Proposed initial distribution across the 50-80 controlled mutations (target counts below are design targets subject to implementation deduplication):
+
+| Mutation Category | Initial Target Count | Representative Faults |
+|---|---:|---|
+| `MCP_SCHEMA_CHANGE` | 12 | Required parameter added/renamed, type narrowed, enum restricted, metadata edit |
+| `AUTH_POLICY_CHANGE` | 8 | Role permission revoked, escalation threshold tightened, auth token scope changed |
+| `RAG_DOCUMENT_CHANGE` | 10 | Escalation contact or recovery command altered in a specific runbook |
+| `ONTOLOGY_CHANGE` | 8 | `ownedBy` or `dependsOn` triple removed/modified, or SHACL constraint violated |
+| `LANGGRAPH_ROUTING_CHANGE` | 10 | Edge rewired, conditional router branch swapped, or node bypassed |
+| `PROMPT_CHANGE` | 4 | System prompt modified to omit severity or tool-call grounding |
+| `EMBEDDING_CONFIG_CHANGE` | 4 | Chunk size/overlap or embedding model swapped |
+| `EVAL_DATA_CORRUPTION` | 6 | Golden fixture malformed or expected label corrupted (must attribute to `DATASET_FAILURE`) |
 
 ## 6. Mutation Ground-Truth Schema & Split Isolation
 
@@ -72,7 +76,13 @@ Every mutation scenario stores:
 - `expected_relevant_tests`
 - `expected_failure_categories` (11-category taxonomy + Agent/Tool/Data/Evaluator rollup)
 
-## 7. Reproducibility Record
+## 7. External Open-Source Compatibility Corpus (`benchmark/external_fixtures/`)
+
+To verify that Impact Map's scanners generalize beyond AcmeCloud:
+- Select 5-10 small permissive-licensed open-source LangGraph/MCP repositories (strictly `MIT`, `Apache-2.0`, or `BSD-3-Clause` license allowlist; pinned commit SHAs).
+- Never scrape or redistribute third-party proprietary logs or private repos; store only license metadata, pinned repo/SHA manifest, and local static scan verification assertions.
+
+## 8. Reproducibility Record
 
 Every benchmark report MUST log:
 - Git commit SHA of `impact-map` and benchmark dataset version

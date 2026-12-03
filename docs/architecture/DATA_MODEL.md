@@ -3,6 +3,7 @@
 ## 1. Design Principles
 
 - **Strict Separation from LangGraph State**: This schema models *cross-artifact dependencies, snapshots, changes, evaluations, and failure evidence*. Customer LangGraph `AgentState` and checkpoints live in the customer/reference application database.
+- **Hash-First Metadata Storage**: Impact Map core stores SHA-256 content hashes, canonical schema fingerprints, source locations, `archetype` / `KnowledgePlacementRecord` metadata, and dependency edges -- NEVER bulk-copying proprietary RAG documents or customer source files into the registry database.
 - **Immutable Snapshots + Content Addressing**: Artifacts and edges are recorded per immutable `Snapshot` keyed by repository, commit/label, and timestamp. Unchanged artifact versions may be linked or deterministically cloned per `snapshot_id` without mutating historical snapshots.
 - **Explicit Provenance & Certainty**: Every artifact version and dependency edge records `provenance` (`DECLARED`, `DISCOVERED`, `OBSERVED`), `certainty` (`CERTAIN`, `UNCERTAIN`), `coverage_status` (`COMPLETE`, `PARTIAL`, `UNVERIFIED`), and supporting `evidence`.
 - **PostgreSQL Canonical Schema (with SQLite Parity)**: Uses SQLAlchemy dialect-portable types (`Uuid`, `JSON` / PostgreSQL `JSONB`, `DateTime(timezone=True)`, `String` enums) and `WITH RECURSIVE` CTEs with delimited-string cycle paths (`',' || id || ','`) so identical traversal logic runs on PostgreSQL and SQLite 3.35+.
@@ -158,8 +159,9 @@ Directed relationship stored per immutable `snapshot_id`.
   - `workflow_artifact_key (VARCHAR(512), nullable)`
   - `node_artifact_key (VARCHAR(512), nullable)`
   - `related_artifact_key (VARCHAR(512), nullable)`
-  - `root_cause_category (ENUM: AGENT_LOGIC_FAILURE, MCP_CONTRACT_FAILURE, TOOL_RUNTIME_FAILURE, AUTHORIZATION_FAILURE, RETRIEVAL_FAILURE, KNOWLEDGE_CONFLICT, ONTOLOGY_FAILURE, PROMPT_REGRESSION, DATASET_FAILURE, EVALUATOR_FAILURE, UNDETERMINED)`
+  - `root_cause_category (ENUM: AGENT_LOGIC_FAILURE, MCP_CONTRACT_FAILURE, TOOL_RUNTIME_FAILURE, AUTHORIZATION_FAILURE, RETRIEVAL_FAILURE, KNOWLEDGE_CONFLICT, ONTOLOGY_FAILURE, PROMPT_REGRESSION, DATASET_FAILURE, EVALUATOR_FAILURE, UNDETERMINED)` -- primary root cause
   - `broad_category (ENUM: AGENT, TOOL, DATA, EVALUATOR, UNDETERMINED)`
+  - `contributing_causes (JSON)` -- ordered list of simultaneous contributing causes `[{ root_cause_category, broad_category, evidence_refs, confidence }]` so compound failures are preserved without forcing single-label exclusivity
   - `attribution_status (ENUM: DETERMINISTIC, UNDETERMINED)`
   - `confidence (FLOAT)` -- rule-evidence completeness score (0.0 - 1.0)
   - `expected_behavior (JSON)` -- passed through central redactor

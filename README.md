@@ -2,7 +2,7 @@
 
 **Change-impact intelligence for agentic applications.**
 
-> Status: Initialization and architecture preparation complete (Milestone 0). Implementation begins at Milestone 1. See [ROADMAP.md](docs/implementation/ROADMAP.md) and [IMPLEMENTATION_LEDGER.md](docs/implementation/IMPLEMENTATION_LEDGER.md).
+> Status: Lean MVP Steps 1 & 2 implemented and verified on branch `feat/m1-acmecloud-domain-foundation` (AcmeCloud Executable Agent Slice + Impact Map Core Engine & CLI). Step 3 (Selective Pytest Execution, Mutation Benchmark & HTML Reporting) is next. See [ROADMAP.md](docs/implementation/ROADMAP.md) and [IMPLEMENTATION_LEDGER.md](docs/implementation/IMPLEMENTATION_LEDGER.md).
 
 ## Overview
 

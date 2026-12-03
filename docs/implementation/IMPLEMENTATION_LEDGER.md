@@ -2,11 +2,11 @@
 
 This ledger tracks concrete repository state, verified decisions, completed milestones, and active next steps across sessions. Never mark an item `[COMPLETED]` or `[VERIFIED]` unless its artifacts exist and checks have actually passed.
 
-## Current State (2026-12-03)
+## Current State (2026-12-04)
 
-- **Active Milestone**: Milestone 0 (Initialization & Architecture Preparation) - `[COMPLETED]` upon Phase 4 sign-off.
-- **Next Milestone**: Milestone 1 (AcmeCloud Reference Vertical Slice) - `[NOT STARTED]`.
-- **Git Repository**: Initialized on `main` (`https://github.com/vvkb24/Impact-Map`).
+- **Active Phase**: Lean MVP Directive -- Steps 1 & 2 `[IMPLEMENTED AND VERIFIED]` on branch `feat/m1-acmecloud-domain-foundation`.
+- **Next Step**: Lean MVP Step 3 (`packages/evaluation` selective pytest runner, controlled mutation benchmark, deterministic failure attribution, and self-contained HTML reporting) - `[NOT STARTED]`.
+- **Git Repository**: `main` at `6c945f7` (`https://github.com/vvkb24/Impact-Map`); active work on `feat/m1-acmecloud-domain-foundation`.
 
 ## Completed Work
 
@@ -36,6 +36,36 @@ This ledger tracks concrete repository state, verified decisions, completed mile
 - Updated `BENCHMARK_SPEC.md` and `THREAT_MODEL.md` with proposed per-category mutation targets and `benchmark/external_fixtures/` permissive open-source compatibility corpus policy.
 - Re-sequenced `ROADMAP.md` for faster deployment: runnable `Dockerfile` + minimal `docker-compose.yml` + CI in Milestone 1; core FastAPI + CLI + external fixture checks in Milestone 3.
 
+### Phase 4 (Governance): Engineering Workflow & Agent Governance Setup (2026-12-03)
+- Added `test-engineer` and strictly read-only `code-reviewer` (`P0`/`P1`/`P2`/`P3`) custom agents under `.agents/agents/` and registered both in `AGENTS.md`.
+- Added 6 development skills (`engineering-task-execution`, `feature-implementation`, `test-driven-development`, `bug-investigation`, `code-review`, `integration-verification`) and extended `release-readiness`.
+- Added `.agents/rules/git-workflow.md`, `docs/implementation/AGENT_CODING_WORKFLOW.md`, `docs/implementation/AUTOMATION_STRATEGY.md`, `FEATURE_TASK_TEMPLATE.md`, `BUG_REPORT_TEMPLATE.md`, and `IMPLEMENTATION_REPORT_TEMPLATE.md`.
+- Embedded the mandatory `engineering-task-execution` directive in `AGENTS.md` so future coding requests execute autonomously through the full lifecycle without manual phase coordination.
+
+### Milestone 1.1: AcmeCloud Domain Foundation (2026-12-03)
+- Generated `uv.lock` (`154` packages resolved) and configured `[dependency-groups] dev` in `pyproject.toml`; added minimal SHA-pinned `.github/workflows/ci.yml` (`contents: read`, `uv sync --locked`).
+- Implemented strict Pydantic v2 domain layer (`domain/{enums,errors,models}.py`: `Team`, `Role`, `Service`, `ServiceOwnership`, `ServiceDependency`, `Incident`, `Runbook`, `OperationalPolicy` with `extra="forbid"`, `\A...\Z` anchors, and size bounds).
+- Implemented offline deterministic providers (`providers/protocols.py`, `providers/deterministic/stubs.py`: `DeterministicLLMProvider` and `DeterministicEmbeddingProvider` with `is_test_stub=True`, `is_semantic=False`, dimension bounds `4..8192`).
+- Implemented closed-world `DeterministicPolicyEvaluator` (`policies/evaluator.py`) denying unknown roles, unauthorized actions, and unapproved/invalid-ticket write/escalation requests.
+- Implemented untrusted-safe RDF/OWL + SHACL + SPARQL layer (`knowledge/ontology/{acmecloud.ttl,shapes.ttl,loader.py}`) requiring `allowed_root` for filesystem paths, blocking symlinks/path traversal, bounded reads (`max_bytes + 1`), rejecting `owl:imports`, offline `pyshacl.validate(..., advanced=False, js=False, inference="none")`, and parameterized SPARQL competency queries.
+- Created consistent synthetic enterprise dataset (`data/fixtures.py` + `data/runbooks/*.md`: 3 services, 2 teams, 4 roles, 3 ownerships, 3 dependencies, 3 incidents, 1 policy, 3 runbooks).
+- Verified with `ruff check .`, `ruff format --check .` (`93` files), `mypy reference_app tests` (`22` files, `0` issues), and `pytest tests/unit tests/security --basetemp=d:\Impactmap\.pytest_tmp -v` (`113 passed in 1.20s`).
+
+### Lean MVP Step 1: Executable AcmeCloud Agent Slice (2026-12-04)
+- Implemented two independent bearer-authenticated Streamable HTTP `mcp>=2.3.0` (`MCPServer`) servers: `service_registry_mcp` (4 read-only tools) and `incident_mcp` (2 read tools + 2 write tools enforcing `incident:write` scope, verified `token.subject == actor_role`, closed-world policy validation for caller & approver roles, single-use `receipt_id` replay prevention, and `idempotency_key` + canonical args hash checks).
+- Implemented `AcmeMCPClient` (`mcp_client/client.py`, `httpx2` with `trust_env=False`, bounded `connect <= 5s`, `read <= 15s`, `max_read_retries <= 2` unwrapping `anyio` `BaseExceptionGroup` for reads only, zero retries on writes).
+- Implemented fail-closed `AcmeCloudSettings` (`security/auth.py`, `None` secret defaults, HMAC approval receipts, substring/regex redaction), `DeterministicRunbookRetriever` (`knowledge/rag/retriever.py`), complete 7-stage LangGraph workflow (`agent/workflow.py`: `MemorySaver` non-durable checkpointer + `interrupt()`/`Command(resume=...)` with `action_digest` verification), FastAPI (`/health`, `/run`, `/approve`, `/docs` disabled in `production`), and `acmecloud` Typer CLI.
+- Independent `code-reviewer` (`0 P0/P1/P2`) and `security-reviewer` (`PASS`, `SEC-S1-001..008` closed) approved Step 1 (`141` tests passing at Step 1 gate).
+
+### Lean MVP Step 2: Impact Map Core Engine & CLI (2026-12-04)
+- Configured `[tool.hatch.build.targets.wheel]` `dev-mode-dirs` in `pyproject.toml` so PEP 420 multi-src `impactmap.*` namespace packages install cleanly (`uv run impactmap --help`).
+- Implemented `impactmap.core` (`packages/core/`): SQLAlchemy 2.x SQLite/PostgreSQL immutable snapshot registry (`projects`, `repositories`, `snapshots`, `artifacts`, `artifact_versions`, `dependency_edges`, `impact_reports`), fail-closed `ImpactMapSettings`, recursive redaction, and `ensure_safe_repo_path` + bounded `read_safe_utf8`.
+- Implemented `impactmap.integrations` (`packages/integrations/`): strict `impactmap.yaml` loader (`extra="forbid"`), AST-only `scan_langgraph_file`/`scan_langgraph_repository` (zero code import/execution, `PARTIAL` warning on dynamic routing), `mcp_scanner` (canonical snake/camel annotation normalization, nested `stdio` blocking, loopback-only live introspection), `knowledge_scanner` (RDF/OWL `owl:imports` blocking, recursive `trust_remote_code` blocking), `git_adapter` (`shell=False`, `-c core.hooksPath=/dev/null`, `--no-ext-diff`, option-injection guard), and `scan_repository` bare-to-scoped MCP tool linking.
+- Implemented `impactmap.analysis` (`packages/analysis/`): 5-way MCP schema classifier (`BREAKING`, `SECURITY_RELEVANT`, `POTENTIALLY_BREAKING`, `BACKWARD_COMPATIBLE`, `METADATA_ONLY`), snapshot change detector, recursive SQLAlchemy `WITH RECURSIVE` CTE reverse closure (`ImpactAnalyzer`), sibling MCP tool isolation, and conservative per-workflow `FULL_SUITE_FALLBACK`.
+- Implemented `impactmap.interfaces` (`packages/interfaces/cli.py`): `impactmap init`, `scan`, `snapshot list|show`, and `impact`.
+- Verified `ruff format --check` (`75` files), `ruff check`, `mypy packages reference_app tests` (`65` files, `0` issues), and `pytest` (`162 passed`).
+
 ## Pending / Planned Next Steps
 
-1. Begin **Milestone 1**: implement deployable AcmeCloud vertical slice (`reference_app/acmecloud_ops_agent/`), `uv.lock`, `tests/{unit,integration,security}`, minimal `Dockerfile` / `docker-compose.yml`, and `.github/workflows/ci.yml`.
+1. Complete **Lean MVP Step 3**: implement `packages/evaluation` (`impactmap.evaluation`: selective pytest runner, golden evaluation cases + controlled mutations, deterministic failure attribution engine) plus `impactmap test --affected` and `impactmap report --format html` (`autoescape=True`, strict CSP), and run the end-to-end acceptance demonstration.
+2. Prepare final documentation, demo guide, and merge candidate review once Step 3 is complete.

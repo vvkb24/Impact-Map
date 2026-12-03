@@ -17,6 +17,7 @@ dependencies = [
     "typer>=0.29.0,<1",
     "pyyaml>=6.0.2,<7",
     "structlog>=26.0.0,<27",
+    "jinja2>=3.1.4,<4",
 ]
 
 [project.scripts]
@@ -53,6 +54,8 @@ otel = [
 rag-local = [
     "sentence-transformers>=6.3.0,<7",
 ]
+
+[dependency-groups]
 dev = [
     "pytest>=9.2.0,<10",
     "pytest-asyncio>=0.25.0,<2",
@@ -68,6 +71,13 @@ packages = [
     "packages/analysis/src/impactmap",
     "packages/evaluation/src/impactmap",
     "packages/interfaces/src/impactmap",
+]
+dev-mode-dirs = [
+    "packages/core/src",
+    "packages/integrations/src",
+    "packages/analysis/src",
+    "packages/evaluation/src",
+    "packages/interfaces/src",
 ]
 
 [tool.uv.workspace]
@@ -101,6 +111,7 @@ warn_unused_configs = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+asyncio_default_fixture_loop_scope = "function"
 markers = [
     "unit: fast offline unit tests",
     "contract: adapter and MCP schema contract tests",

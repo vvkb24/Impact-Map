@@ -45,8 +45,8 @@ All Python source files, log statements, print output, and CLI text MUST use pla
 
 ## 5. Multi-Agent Development Workflow
 
-When using Antigravity specialist agents (`.agents/agents/`):
-- Define/review interfaces with `system-architect` before parallelizing implementation.
-- Assign disjoint package paths to specialist engineers (never two agents editing the same file simultaneously).
-- Run `security-reviewer` on security-sensitive changes and prior to milestone completion.
+Follow [AGENT_CODING_WORKFLOW.md](AGENT_CODING_WORKFLOW.md), [AUTOMATION_STRATEGY.md](AUTOMATION_STRATEGY.md), and `.agents/rules/git-workflow.md`:
+- Use [FEATURE_TASK_TEMPLATE.md](FEATURE_TASK_TEMPLATE.md), [BUG_REPORT_TEMPLATE.md](BUG_REPORT_TEMPLATE.md), and [IMPLEMENTATION_REPORT_TEMPLATE.md](IMPLEMENTATION_REPORT_TEMPLATE.md).
+- Define/review interfaces with `system-architect` before implementation; assign one implementation owner per bounded feature and `test-engineer` for test design.
+- Run independent `code-reviewer` (`P0`/`P1` block merge) and `security-reviewer` (when security-relevant) audits before human merge approval.
 - Update `docs/implementation/IMPLEMENTATION_LEDGER.md` at the end of every milestone.

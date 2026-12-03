@@ -46,7 +46,9 @@ The platform MUST NEVER import from `reference_app/`. `reference_app/` consumes 
 - Architecture and public contract changes require updates to `docs/architecture/` and an ADR under `docs/architecture/decisions/`.
 - Work incrementally on agreed boundaries. Inspect diffs and run relevant unit, contract, and lint checks before concluding any task.
 
-## 6. Multi-Agent Collaboration Rules
+## 6. Multi-Agent Collaboration & Execution Protocol
+
+For every non-trivial coding request, automatically invoke the `engineering-task-execution` procedure (`.agents/skills/engineering-task-execution/SKILL.md`). Select appropriate specialist agents, apply relevant skills, execute risk-appropriate testing and independent review, and report verifiable results. Do not require the user to coordinate individual engineering phases.
 
 - The primary agent acts as Engineering Coordinator, decomposes separable tasks, defines shared interfaces first, and performs an integration review after parallel work.
 - Consult specialist agents defined in `.agents/agents/` according to ownership:
@@ -57,5 +59,7 @@ The platform MUST NEVER import from `reference_app/`. `reference_app/` consumes 
   - `evaluation-benchmark-engineer`: `packages/evaluation` and `benchmark/`.
   - `frontend-engineer`: `dashboard/` consuming documented FastAPI contracts only.
   - `devops-ci-engineer`: `docker/`, `.github/workflows/`, packaging, locking.
+  - `test-engineer`: `tests/` and approved test fixtures (never modifies production implementation code).
+  - `code-reviewer`: read-only reviewer of diffs, correctness, maintainability, and test quality (`P0`/`P1` block merge).
   - `security-reviewer`: read-only security audit of boundaries, auth, redaction, and CI.
 - Never assign two agents to modify the same file concurrently.

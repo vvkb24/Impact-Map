@@ -14,10 +14,22 @@ from impactmap.core.errors import UntrustedScanError
 from impactmap.core.models import ArtifactDiscoveryResult, DiscoveredArtifact
 from impactmap.core.security import canonical_sha256, canonical_text_sha256, read_safe_utf8
 from rdflib import OWL, Graph
+from rdflib.compare import to_canonical_graph
 
 _OWL_IMPORT_TEXT_RE = re.compile(r"(owl:imports|http://www\.w3\.org/2002/07/owl#imports)")
 _SKIP_DIRS = frozenset(
-    {".git", ".venv", "venv", "__pycache__", ".pytest_cache", ".pytest_tmp", "node_modules"}
+    {
+        ".git",
+        ".venv",
+        "venv",
+        "__pycache__",
+        ".pytest_cache",
+        ".pytest_tmp",
+        ".mypy_cache",
+        ".ruff_cache",
+        "node_modules",
+        ".impactmap",
+    }
 )
 
 
@@ -43,7 +55,8 @@ def scan_ontology_file(
     if list(graph.triples((None, OWL.imports, None))):
         raise UntrustedScanError(f"owl:imports triple blocked in {ontology_path}")
 
-    canonical_triples = sorted(f"{s.n3()} {p.n3()} {o.n3()}" for s, p, o in graph)
+    canonical_graph = to_canonical_graph(graph)
+    canonical_triples = sorted(f"{s.n3()} {p.n3()} {o.n3()}" for s, p, o in canonical_graph)
     rel_posix = (
         ontology_path.resolve().relative_to(repo_root.resolve()).as_posix()
         if ontology_path.is_absolute()
@@ -130,7 +143,9 @@ def scan_knowledge_repository(repo_root: Path) -> ArtifactDiscoveryResult:
 
     for dirpath_str, dirnames, filenames in os.walk(root_resolved, followlinks=False):
         dirpath = Path(dirpath_str)
-        dirnames[:] = sorted(d for d in dirnames if d not in _SKIP_DIRS)
+        dirnames[:] = sorted(
+            d for d in dirnames if d not in _SKIP_DIRS and not d.startswith(".pytest_tmp")
+        )
         rel_dir = dirpath.relative_to(root_resolved)
         parts_lower = {p.lower() for p in rel_dir.parts}
         for fname in sorted(filenames):

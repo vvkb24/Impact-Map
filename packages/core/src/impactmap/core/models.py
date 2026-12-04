@@ -7,15 +7,20 @@ from typing import Any, Literal
 
 from impactmap.core.enums import (
     ArtifactType,
+    AttributionStatus,
+    BroadCategory,
+    CaseOutcome,
     Certainty,
     ChangeKind,
     CompatibilityClass,
     CoverageStatus,
+    EvaluationMode,
     ImpactDepth,
     Provenance,
     RelationshipType,
+    RootCauseCategory,
 )
-from impactmap.core.security import redact_sensitive_mapping
+from impactmap.core.security import redact_sensitive_mapping, redact_sensitive_value
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
@@ -232,6 +237,7 @@ class ChangeEventRecord(ImpactBaseModel):
 
     @model_validator(mode="after")
     def _redact_diff(self) -> ChangeEventRecord:
+        self.summary = str(redact_sensitive_value(self.summary))
         self.diff_details = redact_sensitive_mapping(self.diff_details)
         return self
 
@@ -253,6 +259,11 @@ class EvalSelectionItem(ImpactBaseModel):
     covering_artifact_key: str
     reason: str
 
+    @model_validator(mode="after")
+    def _redact_selection_reason(self) -> EvalSelectionItem:
+        object.__setattr__(self, "reason", redact_sensitive_value(self.reason))
+        return self
+
 
 class ImpactReportRecord(ImpactBaseModel):
     report_id: str
@@ -270,3 +281,91 @@ class ImpactReportRecord(ImpactBaseModel):
     warnings: list[DiscoveryWarning] = Field(default_factory=list)
     selected_eval_cases: list[EvalSelectionItem] = Field(default_factory=list)
     created_at: datetime
+
+    @model_validator(mode="after")
+    def _redact_report_text(self) -> ImpactReportRecord:
+        if self.fallback_reason is not None:
+            self.fallback_reason = str(redact_sensitive_value(self.fallback_reason))
+        return self
+
+
+# ---------------------------------------------------------------------------
+# Evaluation Run & Failure Attribution Records (Step 3)
+# ---------------------------------------------------------------------------
+
+
+class CaseExecutionRecord(ImpactBaseModel):
+    eval_case_id: str
+    pytest_nodeid: str
+    outcome: CaseOutcome
+    duration_ms: float = Field(ge=0.0)
+    redacted_error_summary: str | None = None
+    signal_payload: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _redact_signals(self) -> CaseExecutionRecord:
+        if self.redacted_error_summary is not None:
+            self.redacted_error_summary = str(redact_sensitive_value(self.redacted_error_summary))
+        self.signal_payload = redact_sensitive_mapping(self.signal_payload)
+        return self
+
+
+class ContributingCause(ImpactBaseModel):
+    root_cause_category: RootCauseCategory
+    broad_category: BroadCategory
+    evidence_refs: list[str] = Field(default_factory=list)
+    confidence: float = Field(ge=0.0, le=1.0)
+
+
+class FailureRecordItem(ImpactBaseModel):
+    failure_id: str
+    eval_case_id: str
+    pytest_nodeid: str
+    workflow_artifact_key: str | None = None
+    node_artifact_key: str | None = None
+    related_artifact_key: str | None = None
+    root_cause_category: RootCauseCategory
+    broad_category: BroadCategory
+    contributing_causes: list[ContributingCause] = Field(default_factory=list)
+    attribution_status: AttributionStatus
+    confidence: float = Field(ge=0.0, le=1.0)
+    expected_behavior: dict[str, Any] = Field(default_factory=dict)
+    actual_behavior: dict[str, Any] = Field(default_factory=dict)
+    redacted_tool_io: dict[str, Any] = Field(default_factory=dict)
+    evidence: dict[str, Any] = Field(default_factory=dict)
+    suggested_investigation: str
+
+    @model_validator(mode="after")
+    def _redact_all_failure_fields(self) -> FailureRecordItem:
+        self.expected_behavior = redact_sensitive_mapping(self.expected_behavior)
+        self.actual_behavior = redact_sensitive_mapping(self.actual_behavior)
+        self.redacted_tool_io = redact_sensitive_mapping(self.redacted_tool_io)
+        self.evidence = redact_sensitive_mapping(self.evidence)
+        self.suggested_investigation = str(redact_sensitive_value(self.suggested_investigation))
+        return self
+
+
+class EvaluationRunRecord(ImpactBaseModel):
+    run_id: str
+    impact_report_id: str | None = None
+    base_snapshot_id: str | None = None
+    candidate_snapshot_id: str
+    mode: EvaluationMode
+    seed: int = 42
+    total_cases: int = Field(ge=0)
+    passed_cases: int = Field(ge=0)
+    failed_cases: int = Field(ge=0)
+    skipped_cases: int = Field(ge=0)
+    full_suite_total_cases: int | None = Field(default=None, ge=0)
+    test_reduction_ratio: float | None = Field(default=None, ge=0.0, le=1.0)
+    duration_ms: float = Field(ge=0.0)
+    gate_passed: bool
+    gate_reasons: list[str] = Field(default_factory=list)
+    cases: list[CaseExecutionRecord] = Field(default_factory=list)
+    failures: list[FailureRecordItem] = Field(default_factory=list)
+    created_at: datetime
+
+    @model_validator(mode="after")
+    def _redact_gate_reasons(self) -> EvaluationRunRecord:
+        self.gate_reasons = [str(redact_sensitive_value(r)) for r in self.gate_reasons]
+        return self

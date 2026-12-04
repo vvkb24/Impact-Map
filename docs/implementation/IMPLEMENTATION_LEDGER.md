@@ -4,8 +4,8 @@ This ledger tracks concrete repository state, verified decisions, completed mile
 
 ## Current State (2026-12-04)
 
-- **Active Phase**: Lean MVP Directive -- Steps 1 & 2 `[IMPLEMENTED AND VERIFIED]` on branch `feat/m1-acmecloud-domain-foundation`.
-- **Next Step**: Lean MVP Step 3 (`packages/evaluation` selective pytest runner, controlled mutation benchmark, deterministic failure attribution, and self-contained HTML reporting) - `[NOT STARTED]`.
+- **Active Phase**: Lean MVP Directive -- Steps 1, 2 & 3 `[IMPLEMENTED AND VERIFIED]` on branch `feat/m1-acmecloud-domain-foundation`.
+- **Next Step**: Human review and merge of `feat/m1-acmecloud-domain-foundation` into `main` (and M2+ PostgreSQL/Docker/Dashboard extensions thereafter).
 - **Git Repository**: `main` at `6c945f7` (`https://github.com/vvkb24/Impact-Map`); active work on `feat/m1-acmecloud-domain-foundation`.
 
 ## Completed Work
@@ -65,7 +65,18 @@ This ledger tracks concrete repository state, verified decisions, completed mile
 - Implemented `impactmap.interfaces` (`packages/interfaces/cli.py`): `impactmap init`, `scan`, `snapshot list|show`, and `impact`.
 - Verified `ruff format --check` (`75` files), `ruff check`, `mypy packages reference_app tests` (`65` files, `0` issues), and `pytest` (`162 passed`).
 
+### Lean MVP Step 3: Selective Evaluation, Mutation Benchmark & Reporting (2026-12-04)
+- Extended `impactmap.core` (`packages/core/`): added `EvaluationMode`, `CaseOutcome`, `RootCauseCategory`, `BroadCategory`, `AttributionStatus`, evaluation/attribution schemas (`CaseExecutionRecord`, `ContributingCause`, `FailureRecordItem`, `EvaluationRunRecord`), SQLAlchemy persistence (`evaluation_runs`, `failure_records`, `save_evaluation_run`, `get_evaluation_run`, `list_evaluation_runs`, `list_impact_reports`), model-level summary/reason redaction, and strict `is_sensitive_key` scrubbing while preserving typed `FailureRecordItem.redacted_tool_io` dicts.
+- Fixed deterministic static discovery across `impactmap.integrations`: canonical Turtle graph hashing via `rdflib.compare.to_canonical_graph` (resolving non-deterministic `shapes.ttl` blank-node IDs), `strict_targets=False` manifest merge so `shacl_shape:` edges validate after merging knowledge artifacts, `.pytest_tmp*` skip guards in walkers, root `impactmap.yaml`, and exported static tool snapshots under `reference_app/acmecloud_ops_agent/schemas/{service_registry_mcp,incident_mcp}.json`.
+- Implemented `impactmap.evaluation` (`packages/evaluation/`): conservative selective test planner (`build_execution_plan` with `FULL_SUITE_FALLBACK` and `FULL_SUITE`), isolated offline pytest runner (`validate_pytest_targets`, sanitized child env, `--` argument separator, `-o junit_family=xunit1`, 10 MiB JUnit XML cap with DTD/ENTITY blocking, fail-closed on unexpected exit codes or empty collections), 11-category multi-contributing-cause `FailureAttributor` (with `primary_msg` scoping, fallback inference guard, and sorted priority), and mutation benchmark harness (`evaluate_mutation_scenarios`).
+- Authored AcmeCloud benchmark corpus (`benchmark/`): `16` golden cases (`GC-01`..`GC-16`) and `18` controlled mutations (`13` `dev/` `MUT-DEV-01`..`13`, `5` frozen `held_out/` `MUT-HO-01`..`05`). Measured benchmark results:
+  - `dev` (`n=13`): precision `1.0`, recall `1.0`, depth accuracy `1.0`, seeded regression detection `1.0`, attribution accuracy `1.0`, overall test reduction `0.7308`, non-fallback test reduction `0.8636`.
+  - `held_out` (`n=5`): precision `1.0`, recall `1.0`, depth accuracy `1.0`, seeded regression detection `1.0`, attribution accuracy `1.0`, overall test reduction `0.8875`, non-fallback test reduction `0.8875`.
+- Extended `impactmap.interfaces`: Jinja2 `autoescape=True` HTML report with strict CSP (`script-src 'none'`), Markdown/JSON renderers (`reporting.py`), symlink-safe `--output` validation, and `impactmap test` / `impactmap report` CLI commands (`cli.py`).
+- Verified E2E offline CLI pipeline on `d:\Impactmap` (`impactmap init`, repeated `impactmap scan` yielding `35` artifacts and `49` edges with `coverage=COMPLETE`, `impactmap snapshot list`, `impactmap impact`, `impactmap test --affected`, and `impactmap report --format html|markdown`).
+- Added unit, contract, regression, E2E integration, and security tests (`test_impactmap_evaluation_and_attribution.py`, `test_impactmap_reporting_and_runner.py`, `test_acmecloud_benchmark_suite.py`, `test_impactmap_step3_e2e_cli.py`, `test_impactmap_step3_security.py`). Full Step 3 test/lint/typecheck suite run executed after final edits.
+
 ## Pending / Planned Next Steps
 
-1. Complete **Lean MVP Step 3**: implement `packages/evaluation` (`impactmap.evaluation`: selective pytest runner, golden evaluation cases + controlled mutations, deterministic failure attribution engine) plus `impactmap test --affected` and `impactmap report --format html` (`autoescape=True`, strict CSP), and run the end-to-end acceptance demonstration.
-2. Prepare final documentation, demo guide, and merge candidate review once Step 3 is complete.
+1. Review & merge branch `feat/m1-acmecloud-domain-foundation` into `main` (requires explicit human approval and push outside sandboxed proxy if TLS MITM blocks in-sandbox push).
+2. Begin full M2+ production scaling milestones (`policy_mcp`, PostgreSQL/pgvector migration, GitHub Actions PR workflow, and React/TypeScript dashboard).

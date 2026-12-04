@@ -332,7 +332,9 @@ def scan_langgraph_repository(
 
     for dirpath_str, dirnames, filenames in os.walk(root_resolved, followlinks=False):
         dirpath = Path(dirpath_str)
-        dirnames[:] = sorted(d for d in dirnames if d not in _SKIP_DIRS)
+        dirnames[:] = sorted(
+            d for d in dirnames if d not in _SKIP_DIRS and not d.startswith(".pytest_tmp")
+        )
         rel_dir = dirpath.relative_to(root_resolved)
         if exclude_tests and rel_dir.parts and rel_dir.parts[0] == "tests":
             continue

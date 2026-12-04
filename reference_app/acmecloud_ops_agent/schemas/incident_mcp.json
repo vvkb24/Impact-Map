@@ -1,0 +1,198 @@
+{
+  "server_key": "incident_mcp",
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Create incident after auth scope, policy, approval receipt, and idempotency.",
+      "inputSchema": {
+        "properties": {
+          "approval_receipt": {
+            "additionalProperties": true,
+            "title": "Approval Receipt",
+            "type": "object"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "reported_by_role": {
+            "title": "Reported By Role",
+            "type": "string"
+          },
+          "service_id": {
+            "title": "Service Id",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_id",
+          "title",
+          "description",
+          "severity",
+          "reported_by_role",
+          "idempotency_key",
+          "approval_receipt"
+        ],
+        "title": "create_incidentArguments",
+        "type": "object"
+      },
+      "name": "create_incident",
+      "outputSchema": {
+        "additionalProperties": true,
+        "title": "create_incidentDictOutput",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Retrieve an incident record by incident_id.",
+      "inputSchema": {
+        "properties": {
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "incident_id"
+        ],
+        "title": "get_incidentArguments",
+        "type": "object"
+      },
+      "name": "get_incident",
+      "outputSchema": {
+        "additionalProperties": true,
+        "title": "get_incidentDictOutput",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List incidents, optionally filtered by service_id.",
+      "inputSchema": {
+        "properties": {
+          "service_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Service Id"
+          }
+        },
+        "title": "list_incidentsArguments",
+        "type": "object"
+      },
+      "name": "list_incidents",
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Result",
+            "type": "array"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "list_incidentsOutput",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Update incident after auth scope, policy, approval receipt, and idempotency.",
+      "inputSchema": {
+        "properties": {
+          "actor_role": {
+            "title": "Actor Role",
+            "type": "string"
+          },
+          "approval_receipt": {
+            "additionalProperties": true,
+            "title": "Approval Receipt",
+            "type": "object"
+          },
+          "idempotency_key": {
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Resolution Note"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "incident_id",
+          "status",
+          "actor_role",
+          "idempotency_key",
+          "approval_receipt"
+        ],
+        "title": "update_incidentArguments",
+        "type": "object"
+      },
+      "name": "update_incident",
+      "outputSchema": {
+        "additionalProperties": true,
+        "title": "update_incidentDictOutput",
+        "type": "object"
+      }
+    }
+  ]
+}

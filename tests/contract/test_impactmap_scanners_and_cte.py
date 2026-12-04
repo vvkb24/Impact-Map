@@ -22,6 +22,7 @@ from impactmap.core.models import (
 )
 from impactmap.core.security import canonical_sha256
 from impactmap.core.storage import RegistryRepository
+from impactmap.integrations.knowledge_scanner import scan_ontology_file
 from impactmap.integrations.langgraph_scanner import (
     scan_langgraph_file,
     scan_langgraph_repository,
@@ -636,3 +637,26 @@ def test_impact_analyzer_cte_direct_transitive_fallback_and_removed(tmp_path: Pa
     )
     assert "workflow:billing" in removed_report.affected_workflows
     assert removed_report.unaffected_workflows == ["workflow:triage"]
+
+
+def test_scan_ontology_file_canonicalizes_blank_nodes_deterministically() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
+    ont_dir = (
+        repo_root
+        / "reference_app"
+        / "acmecloud_ops_agent"
+        / "src"
+        / "acmecloud_ops_agent"
+        / "knowledge"
+        / "ontology"
+    )
+    shapes_rel = Path("shapes.ttl")
+    assert "_:" in (ont_dir / shapes_rel).read_text(encoding="utf-8") or "[" in (
+        ont_dir / shapes_rel
+    ).read_text(encoding="utf-8")
+
+    first = scan_ontology_file(ont_dir, shapes_rel, is_shacl=True)
+    second = scan_ontology_file(ont_dir, shapes_rel, is_shacl=True)
+    assert first.artifact_key == "shacl_shape:shapes"
+    assert first.artifact_type == ArtifactType.SHACL_SHAPE
+    assert first.content_hash == second.content_hash

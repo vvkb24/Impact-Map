@@ -20,6 +20,7 @@ from impactmap.core.errors import RegistryError
 from impactmap.core.models import (
     ArtifactDiscoveryResult,
     DiscoveryWarning,
+    EvaluationRunRecord,
     ImpactReportRecord,
     SnapshotDetail,
     SnapshotRecord,
@@ -31,6 +32,7 @@ from sqlalchemy import (
     JSON,
     Boolean,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -207,6 +209,48 @@ class ImpactReportRow(Base):
     fallback_triggered: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     fallback_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     report_payload: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, nullable=False
+    )
+
+
+class EvaluationRunRow(Base):
+    __tablename__ = "evaluation_runs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    impact_report_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("impact_reports.id", ondelete="SET NULL"), nullable=True
+    )
+    candidate_snapshot_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("snapshots.id", ondelete="CASCADE"), nullable=False
+    )
+    mode: Mapped[str] = mapped_column(String(32), nullable=False)
+    seed: Mapped[int] = mapped_column(Integer, default=42, nullable=False)
+    total_cases: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    passed_cases: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    failed_cases: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    skipped_cases: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    duration_ms: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    gate_passed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    run_payload: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, nullable=False
+    )
+
+
+class FailureRecordRow(Base):
+    __tablename__ = "failure_records"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    evaluation_run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("evaluation_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    eval_case_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    root_cause_category: Mapped[str] = mapped_column(String(64), nullable=False)
+    broad_category: Mapped[str] = mapped_column(String(32), nullable=False)
+    attribution_status: Mapped[str] = mapped_column(String(32), nullable=False)
+    confidence: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    failure_payload: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, nullable=False
     )
@@ -551,6 +595,7 @@ class RegistryRepository:
 
     def save_impact_report(self, report: ImpactReportRecord) -> ImpactReportRecord:
         """Persist a redacted impact analysis report against two snapshots."""
+        redacted_payload = redact_sensitive_mapping(report.model_dump(mode="json"))
         with self.session_scope() as session:
             row = ImpactReportRow(
                 id=report.report_id,
@@ -562,11 +607,11 @@ class RegistryRepository:
                     if report.fallback_reason is not None
                     else None
                 ),
-                report_payload=redact_sensitive_mapping(report.model_dump(mode="json")),
+                report_payload=redacted_payload,
                 created_at=report.created_at,
             )
             session.add(row)
-        return report
+        return ImpactReportRecord.model_validate(redacted_payload)
 
     def get_impact_report(self, report_id: str) -> ImpactReportRecord:
         """Retrieve a persisted ImpactReportRecord by ID."""
@@ -575,3 +620,89 @@ class RegistryRepository:
             if row is None:
                 raise RegistryError(f"Unknown impact report_id: '{report_id}'")
             return ImpactReportRecord.model_validate(row.report_payload)
+
+    def list_impact_reports(self) -> list[ImpactReportRecord]:
+        """List persisted impact reports ordered newest first."""
+        with self.session_scope() as session:
+            rows = session.scalars(
+                select(ImpactReportRow).order_by(
+                    ImpactReportRow.created_at.desc(), ImpactReportRow.id.desc()
+                )
+            ).all()
+            return [ImpactReportRecord.model_validate(r.report_payload) for r in rows]
+
+    @staticmethod
+    def _redact_failure_payload(
+        fail_dict: dict[str, Any], orig_tool_io: dict[str, Any]
+    ) -> dict[str, Any]:
+        # Preserve FailureRecordItem.redacted_tool_io dict slot with inner values scrubbed.
+        redacted = redact_sensitive_mapping(fail_dict)
+        redacted["redacted_tool_io"] = redact_sensitive_mapping(orig_tool_io)
+        return redacted
+
+    def save_evaluation_run(self, run: EvaluationRunRecord) -> EvaluationRunRecord:
+        """Persist a redacted evaluation run and all failure records."""
+        raw_payload = run.model_dump(mode="json")
+        redacted_run_payload = redact_sensitive_mapping(raw_payload)
+        raw_failures = redacted_run_payload.get("failures")
+        if isinstance(raw_failures, list):
+            for idx, fail in enumerate(run.failures):
+                if idx < len(raw_failures) and isinstance(raw_failures[idx], dict):
+                    raw_failures[idx]["redacted_tool_io"] = redact_sensitive_mapping(
+                        fail.redacted_tool_io
+                    )
+
+        with self.session_scope() as session:
+            row = EvaluationRunRow(
+                id=run.run_id,
+                impact_report_id=run.impact_report_id,
+                candidate_snapshot_id=run.candidate_snapshot_id,
+                mode=run.mode.value,
+                seed=run.seed,
+                total_cases=run.total_cases,
+                passed_cases=run.passed_cases,
+                failed_cases=run.failed_cases,
+                skipped_cases=run.skipped_cases,
+                duration_ms=run.duration_ms,
+                gate_passed=run.gate_passed,
+                run_payload=redacted_run_payload,
+                created_at=run.created_at,
+            )
+            session.add(row)
+            session.flush()
+            for fail in run.failures:
+                session.add(
+                    FailureRecordRow(
+                        id=fail.failure_id,
+                        evaluation_run_id=run.run_id,
+                        eval_case_id=fail.eval_case_id,
+                        root_cause_category=fail.root_cause_category.value,
+                        broad_category=fail.broad_category.value,
+                        attribution_status=fail.attribution_status.value,
+                        confidence=fail.confidence,
+                        failure_payload=self._redact_failure_payload(
+                            fail.model_dump(mode="json"),
+                            fail.redacted_tool_io,
+                        ),
+                        created_at=run.created_at,
+                    )
+                )
+        return EvaluationRunRecord.model_validate(redacted_run_payload)
+
+    def get_evaluation_run(self, run_id: str) -> EvaluationRunRecord:
+        """Retrieve a persisted EvaluationRunRecord by ID."""
+        with self.session_scope() as session:
+            row = session.scalar(select(EvaluationRunRow).where(EvaluationRunRow.id == run_id))
+            if row is None:
+                raise RegistryError(f"Unknown evaluation run_id: '{run_id}'")
+            return EvaluationRunRecord.model_validate(row.run_payload)
+
+    def list_evaluation_runs(self) -> list[EvaluationRunRecord]:
+        """List persisted evaluation runs ordered newest first."""
+        with self.session_scope() as session:
+            rows = session.scalars(
+                select(EvaluationRunRow).order_by(
+                    EvaluationRunRow.created_at.desc(), EvaluationRunRow.id.desc()
+                )
+            ).all()
+            return [EvaluationRunRecord.model_validate(r.run_payload) for r in rows]

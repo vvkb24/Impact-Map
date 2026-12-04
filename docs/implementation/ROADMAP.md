@@ -1,5 +1,7 @@
 # Impact Map - Implementation Roadmap
 
+> **Lean MVP Milestone Note**: Under the Lean MVP Directive, Steps 1 (Executable AcmeCloud Agent Slice), 2 (Impact Map Core Registry, AST/MCP/Knowledge/Git Scanners, Recursive CTE Analyzer & CLI), and 3 (Selective Pytest Runner, 11-Category Deterministic Failure Attributor, 16 Golden Cases, 18 Controlled Mutations across `dev/` & `held_out/`, and Jinja2-Autoescaped CSP HTML/Markdown/JSON Reporting) have been implemented and verified offline ahead of full PostgreSQL/Docker/Dashboard scaling. The multi-milestone production roadmap below remains the target architecture for subsequent phases.
+
 ## Milestone 0: Initialization & Architecture Readiness (Complete)
 - **Deliverables**: `AGENTS.md`, 8 specialist agents, 6 rules, 5 skills, complete `docs/` (specs, data model, workflow archetypes, contracts, threat model, benchmark spec, 9 ADRs), repo layout & dev config.
 - **Acceptance Criteria**: Architecture and security reviews passed; zero application code prematurely fabricated; coding-readiness report approved.

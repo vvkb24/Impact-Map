@@ -57,6 +57,8 @@ def load_impactmap_manifest(manifest_path: Path, *, repo_root: Path) -> ImpactMa
 def manifest_to_discovery(
     manifest: ImpactMapManifest,
     repo_root: Path,
+    *,
+    strict_targets: bool = True,
 ) -> ArtifactDiscoveryResult:
     """Convert declared impactmap.yaml entries into DECLARED artifacts and edges."""
     artifacts_by_key: dict[str, DiscoveredArtifact] = {}
@@ -175,7 +177,12 @@ def manifest_to_discovery(
                 )
             for ont_ref in node.uses_ontologies:
                 okey = ont_ref if ":" in ont_ref else f"ontology:{ont_ref}"
-                _ensure_declared_artifact(okey, ArtifactType.ONTOLOGY, ont_ref.split(":")[-1])
+                otype = (
+                    ArtifactType.SHACL_SHAPE
+                    if okey.startswith("shacl_shape:")
+                    else ArtifactType.ONTOLOGY
+                )
+                _ensure_declared_artifact(okey, otype, ont_ref.split(":")[-1])
                 edges.append(
                     DiscoveredEdge(
                         source_key=node.node_key,
@@ -213,7 +220,7 @@ def manifest_to_discovery(
             payload={"pytest_nodeid": cov.pytest_nodeid},
         )
         for target_key in cov.covers_artifacts:
-            if target_key not in artifacts_by_key:
+            if target_key not in artifacts_by_key and strict_targets:
                 warnings.append(
                     DiscoveryWarning(
                         code="DECLARED_COVERAGE_TARGET_MISSING",

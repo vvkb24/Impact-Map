@@ -44,9 +44,14 @@ def _is_weak_or_placeholder(val: str | None) -> bool:
     return "replace-" in lower or "local-dev-" in lower
 
 
-def _is_sensitive_key(key: str) -> bool:
+def is_sensitive_key(key: str) -> bool:
+    """Return True if a key name matches any sensitive credential/payload token."""
     lower = key.lower()
     return any(tok in lower for tok in _SENSITIVE_KEY_TOKENS)
+
+
+def _is_sensitive_key(key: str) -> bool:
+    return is_sensitive_key(key)
 
 
 class ImpactMapSettings(BaseSettings):

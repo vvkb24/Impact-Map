@@ -1,0 +1,133 @@
+{
+  "server_key": "service_registry_mcp",
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Fetch service metadata by service_id.",
+      "inputSchema": {
+        "properties": {
+          "service_id": {
+            "title": "Service Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_id"
+        ],
+        "title": "get_serviceArguments",
+        "type": "object"
+      },
+      "name": "get_service",
+      "outputSchema": {
+        "additionalProperties": true,
+        "title": "get_serviceDictOutput",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List direct downstream dependencies for a service.",
+      "inputSchema": {
+        "properties": {
+          "service_id": {
+            "title": "Service Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_id"
+        ],
+        "title": "get_service_dependenciesArguments",
+        "type": "object"
+      },
+      "name": "get_service_dependencies",
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Result",
+            "type": "array"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "get_service_dependenciesOutput",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Fetch owning team and escalation roles for a service.",
+      "inputSchema": {
+        "properties": {
+          "service_id": {
+            "title": "Service Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_id"
+        ],
+        "title": "get_service_ownerArguments",
+        "type": "object"
+      },
+      "name": "get_service_owner",
+      "outputSchema": {
+        "additionalProperties": true,
+        "title": "get_service_ownerDictOutput",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List all registered AcmeCloud services.",
+      "inputSchema": {
+        "properties": {},
+        "title": "list_servicesArguments",
+        "type": "object"
+      },
+      "name": "list_services",
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Result",
+            "type": "array"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "list_servicesOutput",
+        "type": "object"
+      }
+    }
+  ]
+}

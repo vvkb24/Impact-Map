@@ -47,7 +47,7 @@ def scan_repository(
     )
     if manifest_full.exists():
         manifest = load_impactmap_manifest(resolved_manifest_path, repo_root=root_resolved)
-        results.append(manifest_to_discovery(manifest, root_resolved))
+        results.append(manifest_to_discovery(manifest, root_resolved, strict_targets=False))
         for srv in manifest.mcp_servers:
             if srv.schema_snapshot_path:
                 results.append(
@@ -163,8 +163,27 @@ def scan_repository(
         if all(edge.target_key != bare_key for edge in resolved_edges.values()):
             merged_artifacts.pop(bare_key, None)
 
+    valid_edges: list[DiscoveredEdge] = []
+    for edge in resolved_edges.values():
+        if edge.relationship_type == RelationshipType.COVERED_BY and (
+            edge.source_key not in merged_artifacts
+        ):
+            warnings.append(
+                DiscoveryWarning(
+                    code="DECLARED_COVERAGE_TARGET_MISSING",
+                    message=(
+                        f"Evaluation case '{edge.target_key}' covers missing artifact "
+                        f"'{edge.source_key}'."
+                    ),
+                    source_path="impactmap.yaml",
+                    artifact_key=edge.source_key,
+                )
+            )
+            continue
+        valid_edges.append(edge)
+
     return ArtifactDiscoveryResult(
         artifacts=sorted(merged_artifacts.values(), key=lambda a: a.artifact_key),
-        edges=list(resolved_edges.values()),
+        edges=valid_edges,
         warnings=warnings,
     )

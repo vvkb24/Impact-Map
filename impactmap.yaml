@@ -1,0 +1,76 @@
+schema_version: 1
+project:
+  slug: acmecloud-incident-ops
+  name: AcmeCloud Incident Operations
+discovery:
+  langgraph: true
+  langchain: true
+  mcp: true
+  rag: true
+  ontology: true
+evaluation:
+  directory: tests
+  test_command: uv run pytest tests/ --basetemp=.pytest_tmp -v
+tracking:
+  git_history: true
+  runtime_traces: false
+mcp_servers:
+  - server_key: service_registry_mcp
+    schema_snapshot_path: reference_app/acmecloud_ops_agent/schemas/service_registry_mcp.json
+  - server_key: incident_mcp
+    schema_snapshot_path: reference_app/acmecloud_ops_agent/schemas/incident_mcp.json
+knowledge_placements:
+  - artifact_key: ontology:acmecloud
+    fact_domain: Service-to-team ownership and service dependencies
+    placement_tier: ONTOLOGY
+    rationale: Structural relations require exact SPARQL traversal and SHACL validation.
+    owner: platform-team
+  - artifact_key: document:rb-payment-api-001
+    fact_domain: Payment API incident mitigation runbook
+    placement_tier: RAG
+    rationale: Narrative remediation checklist retrieved by symptom keywords.
+    owner: payments-team
+workflows:
+  - workflow_key: workflow:workflow
+    archetype: Approval-Gated Incident Triage
+    source_path: reference_app/acmecloud_ops_agent/src/acmecloud_ops_agent/agent/workflow.py
+    nodes:
+      - node_key: workflow_node:workflow/retrieve_knowledge
+        calls_mcp:
+          - service_registry_mcp/get_service
+          - service_registry_mcp/get_service_owner
+          - service_registry_mcp/get_service_dependencies
+        retrieves_from:
+          - document:rb-payment-api-001
+          - document:rb-checkout-api-001
+          - document:rb-ledger-db-001
+        uses_ontologies:
+          - ontology:acmecloud
+          - shacl_shape:shapes
+      - node_key: workflow_node:workflow/execute_mcp_action
+        calls_mcp:
+          - incident_mcp/create_incident
+evaluation_coverage:
+  - eval_case_id: acmecloud_mcp_contracts
+    pytest_nodeid: tests/contract/test_acmecloud_mcp_contracts.py
+    covers_artifacts:
+      - mcp_tool:service_registry_mcp/get_service
+      - mcp_tool:service_registry_mcp/get_service_owner
+      - mcp_tool:service_registry_mcp/get_service_dependencies
+      - mcp_tool:incident_mcp/create_incident
+  - eval_case_id: acmecloud_e2e_workflow
+    pytest_nodeid: tests/integration/test_acmecloud_e2e_workflow.py
+    covers_artifacts:
+      - workflow:workflow
+      - workflow_node:workflow/execute_mcp_action
+  - eval_case_id: acmecloud_ontology_checks
+    pytest_nodeid: tests/unit/test_acmecloud_ontology.py
+    covers_artifacts:
+      - ontology:acmecloud
+      - shacl_shape:shapes
+  - eval_case_id: acmecloud_retriever_checks
+    pytest_nodeid: tests/unit/test_acmecloud_retriever_and_auth.py
+    covers_artifacts:
+      - document:rb-payment-api-001
+      - document:rb-checkout-api-001
+      - document:rb-ledger-db-001
